@@ -41,7 +41,8 @@ const Hero = () => {
       .catch(() => undefined)
   }, [])
 
-  const displayName = profile?.name?.split(' ')[0] || 'there'
+  const displayFullName = profile?.name?.trim() || 'Etsubdink Enyew'
+  const displayName = displayFullName.split(/\s+/)[0] || 'Etsubdink'
   const displayRole = profile?.professionalTitle || 'Full-Stack Developer'
   const displayIntroduction = profile?.shortIntroduction || 'I build digital experiences that solve real problems.'
   const displayTechnologies = tools.length > 0 ? tools : fallbackTechnologies
@@ -92,7 +93,7 @@ const Hero = () => {
           <div className="hero-code-card">
             <span className="code-status" aria-label="Available online" />
             <pre>{`const developer = {
-  name: '${profile?.name ?? displayName}',
+  name: '${displayFullName}',
   role: '${displayRole}',
   focus: ['Web Applications', 'UI/UX', 'APIs'],
   passion: 'turning ideas into useful products'

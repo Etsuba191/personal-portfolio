@@ -12,7 +12,13 @@ export const getPublicContent = async (_req: Request, res: Response) => {
     if (entry.status === 'fulfilled') data[names[index]] = entry.value
     else { console.error(`Public ${names[index]} lookup failed`, entry.reason); data[names[index]] = null; errors[names[index]] = 'Temporarily unavailable.' }
   })
-  res.json({ success: Object.keys(errors).length === 0, data, ...(Object.keys(errors).length > 0 ? { errors } : {}) })
+  const allLookupsFailed = entries.every((entry) => entry.status === 'rejected')
+  res.status(allLookupsFailed ? 503 : 200).json({
+    success: Object.keys(errors).length === 0,
+    data,
+    ...(allLookupsFailed ? { message: 'Portfolio content is temporarily unavailable.' } : {}),
+    ...(Object.keys(errors).length > 0 ? { errors } : {}),
+  })
 }
 
 export const downloadActiveCv = async (_req: Request, res: Response) => {
