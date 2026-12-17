@@ -3,17 +3,41 @@ import { getPublicContent } from '../../api/content.api'
 
 type Service = { number: string; icon: string; title: string; description: string }
 
+const fetchServices = async (): Promise<Service[]> => {
+  const content = await getPublicContent()
+  if (content.errors?.about) throw new Error('Services are temporarily unavailable.')
+  return content.about?.services ?? []
+}
+
 const Services = () => {
   const [services, setServices] = useState<Service[]>([])
   const [loading, setLoading] = useState(true)
+  const [slow, setSlow] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    getPublicContent()
-      .then((content) => setServices(content.about?.services ?? []))
-      .catch((requestError) => setError(requestError instanceof Error ? requestError.message : 'Unable to load services.'))
+    void fetchServices()
+      .then(setServices)
+      .catch(() => setError("We couldn't load services right now. Please try again."))
       .finally(() => setLoading(false))
   }, [])
+
+  const retryServices = () => {
+    setLoading(true)
+    setSlow(false)
+    setError('')
+    void fetchServices()
+      .then(setServices)
+      .catch(() => setError("We couldn't load services right now. Please try again."))
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    if (!loading) return
+
+    const timer = window.setTimeout(() => setSlow(true), 8000)
+    return () => window.clearTimeout(timer)
+  }, [loading])
 
   if (!loading && !error && services.length === 0) return null
 
@@ -23,9 +47,25 @@ const Services = () => {
         <p className="section-label">WHAT I DO</p>
         <h2>My <span>services.</span></h2>
       </div>
-      {loading && <p className="review-state">Loading services...</p>}
-      {error && <p className="form-error review-state" role="alert">{error}</p>}
-      {!loading && !error && services.length > 0 && (
+      {loading && services.length === 0 && (
+        <p className="review-state" role="status" aria-live="polite">
+          {slow ? 'The server is taking longer than usual to respond. Please wait a moment…' : 'Loading services…'}
+        </p>
+      )}
+      {loading && services.length > 0 && (
+        <p className="review-state" role="status" aria-live="polite">
+          {slow ? 'Service updates are taking longer than usual…' : 'Updating services…'}
+        </p>
+      )}
+      {error && (
+        <div className="review-state">
+          <p className="form-error" role="alert">{error}</p>
+          <button className="contact-button" type="button" onClick={retryServices} disabled={loading}>
+            {loading ? 'Retrying…' : 'Try again'}
+          </button>
+        </div>
+      )}
+      {services.length > 0 && (
         <div className="services-grid">
           {services.map((service) => (
             <article className="service-card" key={service.number}>

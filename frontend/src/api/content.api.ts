@@ -1,6 +1,7 @@
 import { apiRequest } from './request'
 
 export type PublicContent = {
+  errors?: Record<string, string>
   about: { heading: string; paragraphs: string[]; profileImage: string | null; services: Array<{ number: string; icon: string; title: string; description: string }> } | null
   profile: { id: number; name: string | null; professionalTitle: string | null; shortIntroduction: string | null; location: string | null; email: string | null; phone: string | null; createdAt: string; updatedAt: string } | null
   socialLinks: Array<{ id: number; platform: string; label: string; url: string; sortOrder: number; updatedAt: string }>
@@ -18,7 +19,7 @@ let pendingContentRequest: Promise<PublicContent> | null = null
 export const getPublicContent = (): Promise<PublicContent> => {
   if (!pendingContentRequest) {
     pendingContentRequest = apiRequest<{ data: PublicContent; errors?: Record<string, string> }>('/content')
-      .then((result) => result.data)
+      .then((result) => ({ ...result.data, errors: result.errors }))
       .finally(() => { pendingContentRequest = null })
   }
   return pendingContentRequest
