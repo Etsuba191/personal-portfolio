@@ -14,6 +14,8 @@ import { logger } from './middleware/logger.middleware'
 
 const app = express()
 
+app.set('trust proxy', 1)
+
 const allowedOrigins = process.env.FRONTEND_URL
 	? process.env.FRONTEND_URL.split(',').map((origin) => origin.trim()).filter(Boolean)
   : ['http://localhost:5173']
